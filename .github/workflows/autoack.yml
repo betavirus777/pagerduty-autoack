@@ -1,0 +1,33 @@
+name: PagerDuty auto-ack
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: pagerduty-autoack
+  cancel-in-progress: false
+
+jobs:
+  autoack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet requests
+      - name: Ack triggered incidents and summarize
+        env:
+          PAGERDUTY_API_KEY: ${{ secrets.PAGERDUTY_API_KEY }}
+          PD_SERVICE_ID: ${{ secrets.PD_SERVICE_ID }}
+          PD_QUIET: "1"
+          PD_DATA_DIR: ${{ runner.temp }}/pd
+        run: |
+          set -o pipefail
+          python autoack.py | tee summary.txt
+      - name: Job summary
+        if: always()
+        run: '[ -f summary.txt ] && { echo "```"; cat summary.txt; echo "```"; } >> "$GITHUB_STEP_SUMMARY" || true'
