@@ -1,7 +1,7 @@
 name: PagerDuty auto-ack
 
 on:
-  schedule:
+  schedule:  # every 5 min (GitHub may delay runs)
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
